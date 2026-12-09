@@ -185,6 +185,8 @@ def _():
 
 @app.function
 def solve_horn(chc, timeout_ms=SPACER_TIMEOUT_MS, max_unfold=MAX_UNFOLD):
+    # Entrega as cláusulas de Horn ao Spacer e diz se o programa é seguro (sat),
+    # inseguro (unsat) ou se não decidiu a tempo (unknown). Devolve também o tempo.
     """Resolve uma lista de CHCs (z3) com o motor Spacer, como no CHC.ipynb.
 
     Devolve (resultado, modelo, tempo):
@@ -214,6 +216,8 @@ def solve_horn(chc, timeout_ms=SPACER_TIMEOUT_MS, max_unfold=MAX_UNFOLD):
 
 @app.function
 def vc_gen(sig, init, trans, bad, pre_vars, post_vars):
+    # Gera as 3 regras para provar um invariante: começo, passo e segurança.
+    # O invariante é uma incógnita que o Spacer tem de descobrir.
     """Gera as CHCs do princípio de indução (initiation, induction, safety) com um único
     predicado Inv, como o vc_gen do CHC.ipynb.
 
@@ -234,6 +238,8 @@ def vc_gen(sig, init, trans, bad, pre_vars, post_vars):
 
 @app.function
 def valido(formula, timeout_ms=60_000):
+    # Vê se uma fórmula é sempre verdadeira: procura um caso em que seja falsa.
+    # Se não houver nenhum, é válida; se houver, devolve esse contra-exemplo.
     """Verifica com z3 se `formula` é válida (testa a satisfazibilidade da negação).
 
     Devolve (True, None) se válida, (False, contra-exemplo) se não, (None, None) se unknown.
@@ -251,6 +257,7 @@ def valido(formula, timeout_ms=60_000):
 
 @app.function
 def iterar_transformador(transformador, inicial, k):
+    # Desdobra o ciclo k vezes (como na ficha 11) e guarda o resultado de cada passo.
     """Aplica k vezes um transformador de predicados (fórmula pySMT -> fórmula pySMT) a partir
     de `inicial`, simplificando em cada passo, como no Exercício 3 da ficha 11.
 
@@ -264,6 +271,7 @@ def iterar_transformador(transformador, inicial, k):
 
 @app.function
 def chc_para_texto(chc):
+    # Só para mostrar: escreve as cláusulas de Horn como texto legível.
     """Texto legível de uma lista de CHCs (cláusulas separadas por uma linha em branco),
     para mostrar com mo.md."""
     # linha em branco entre cláusulas: o z3 escreve muitas vezes uma cláusula em várias linhas
@@ -272,6 +280,7 @@ def chc_para_texto(chc):
 
 @app.function
 def tabela(linhas, colunas=None):
+    # Só para mostrar: põe uma lista de resultados numa tabela do Marimo.
     """Mostra uma lista de dicionários como tabela do Marimo (mo.ui.table), sem paginação."""
     if not linhas:
         return mo.md("_Sem resultados._")
@@ -353,6 +362,8 @@ def _():
 
 @app.function
 def ops_dominio(biblioteca, dominio, w):
+    # Dá as operações (somar, comparar, overflow...) para inteiros de w bits (BitVec)
+    # ou inteiros normais (Int), em pySMT ou em z3. Assim o resto do código serve aos dois.
     """Operações sobre inteiros sem sinal de w bits, para `biblioteca` em {"pysmt", "z3"} e
     `dominio` em {"bv", "int"}.
 
@@ -418,6 +429,7 @@ def ops_dominio(biblioteca, dominio, w):
 
 @app.function
 def declarar_estado(biblioteca, dominio, w, sufixo=""):
+    # Cria as variáveis do programa: n, r, s e t.
     """Variáveis de estado {"n", "r", "s", "t"} na biblioteca e domínio indicados.
     O sufixo distingue as cópias (por exemplo "'" para o estado seguinte)."""
     tipo = ops_dominio(biblioteca, dominio, w)["tipo"]
@@ -435,6 +447,8 @@ def declarar_estado(biblioteca, dominio, w, sufixo=""):
 
 @app.function
 def transicoes(ops, x, x1, b):
+    # O programa em fórmulas: uma fórmula por seta do autómato (CFA),
+    # a dizer quando se passa de um estado ao outro e como mudam as variáveis.
     """Fórmulas das transições do CFA entre os estados x e x1 (dicionários de declarar_estado).
 
     Devolve um dicionário indexado por (origem, destino), por exemplo ("loop", "body"),
@@ -466,6 +480,7 @@ def transicoes(ops, x, x1, b):
 
 @app.function
 def desenhar_cfa():
+    # Desenha o autómato do programa (6 estados e as setas entre eles).
     """Diagrama do CFA (mo.mermaid), com as guardas e atribuições em cada aresta."""
     arestas = [  # (origem, destino, rótulo): as mesmas chaves de transicoes
         ("system", "loop", "assume 0 ≤ n < B ; r, s, t ← 0, 1, 1"),
@@ -487,6 +502,8 @@ def desenhar_cfa():
 
 @app.function
 def transformador_loop(erro, stop, w, dominio="bv"):
+    # Um desdobramento do ciclo: a partir do que se sabe sobre o próximo `loop`,
+    # calcula a condição no `loop` atual (regras de wp da secção 4).
     """Devolve a função L -> L' que faz um desdobramento das definições recursivas da
     secção 4 (em pySMT): L é o predicado atual de `loop`; erro e stop são Bool(True/False)."""
     ops = ops_dominio("pysmt", dominio, w)
@@ -510,6 +527,7 @@ def transformador_loop(erro, stop, w, dominio="bv"):
 
 @app.function
 def wp_loop(k, erro, stop, w, dominio="bv"):
+    # Desdobra o ciclo k vezes e devolve a condição no `loop` (aproximação de ordem k).
     """Aproximação de ordem k (k desdobramentos) do predicado do local `loop`, em pySMT,
     a partir das definições recursivas da secção 4, com `erro` e `stop` constantes (Bool)."""
     # loop_0 = False: ainda não conhece nenhum estado
@@ -519,12 +537,15 @@ def wp_loop(k, erro, stop, w, dominio="bv"):
 
 @app.function
 def estado_inicial(ops, x):
+    # Os valores iniciais r = 0, s = 1, t = 1, prontos a substituir numa fórmula.
     """Substituição r, s, t <- 0, 1, 1 (os valores atribuídos em system), num só dicionário."""
     return {x["r"]: ops["const"](0), x["s"]: ops["const"](1), x["t"]: ops["const"](1)}
 
 
 @app.function
 def system_k(k, b, erro, stop, w, dominio="bv"):
+    # Condição no início do programa com k desdobramentos: input válido e
+    # a aproximação de ordem k do `loop` com os valores iniciais.
     """Predicado de `system` com a aproximação de ordem k de `loop`: input admissível
     (0 <= n < b) e loop_k(n, 0, 1, 1). Fórmula pySMT com n livre."""
     ops = ops_dominio("pysmt", dominio, w)
@@ -536,6 +557,8 @@ def system_k(k, b, erro, stop, w, dominio="bv"):
 
 @app.function
 def detetar_inseguro(w, b, k_max=K_MAX, dominio="bv"):
+    # Procura o erro como na ficha 11: desdobra o ciclo até k_max vezes e para
+    # no primeiro k em que algum input chega ao overflow (devolve esse n).
     """Segurança à maneira do Exercício 3 da ficha 11: com error ≡ True e stop ≡ False,
     procura o menor k <= k_max em que system_k é satisfazível.
 
@@ -627,6 +650,8 @@ def _():
 
 @app.function
 def chc_pre(dominio, w, b):
+    # Sistema de CHCs para trás (pré-condições): uma incógnita por estado com os
+    # estados que levam ao erro; nenhum estado inicial pode estar lá.
     """CHCs orientadas às pré-condições (z3), para o domínio, w e B indicados.
 
     Devolve (lista de CHCs, dicionário local -> predicado aplicado às variáveis de estado).
@@ -715,6 +740,7 @@ def _():
 
 @app.function
 def pos_condicao(dominio, w, x):
+    # A condição do assert final: r^2 <= n < (r+1)^2 (r é a raiz de n).
     """Pós-condição do programa, r^2 <= n < (r+1)^2, sobre o estado x (z3).
     Em BitVec as contas são feitas em 2w bits, para os quadrados não darem a volta."""
     n, r = x["n"], x["r"]
@@ -728,6 +754,8 @@ def pos_condicao(dominio, w, x):
 
 @app.function
 def chc_pos(dominio, w, b, com_assert=False):
+    # Sistema de CHCs para a frente (pós-condições): um invariante por estado,
+    # como no vc_gen; opcionalmente também exige o assert final.
     """CHCs orientadas às pós-condições (z3). Com `com_assert`, acrescenta a cláusula que
     exige a pós-condição r^2 <= n < (r+1)^2 à saída do ciclo.
 
@@ -822,6 +850,8 @@ def _():
 
 @app.function
 def correr_spacer(sistema, dominio, w, b, timeout_ms=SPACER_TIMEOUT_MS, max_unfold=MAX_UNFOLD):
+    # Gera um dos sistemas (pre, pos ou pos_assert), corre o Spacer e devolve
+    # uma linha com o resultado, a leitura (seguro/inseguro) e o tempo.
     """Gera o sistema indicado ("pre", "pos" ou "pos_assert") e resolve-o com solve_horn.
 
     Devolve um dicionário com sistema, domínio, w, B, resultado (sat/unsat/unknown),
@@ -859,6 +889,8 @@ def correr_spacer(sistema, dominio, w, b, timeout_ms=SPACER_TIMEOUT_MS, max_unfo
 @app.function
 def experiencias_spacer(lista_w=W_EXPERIENCIAS, dominios=DOMINIOS, sistemas=SISTEMAS,
                         b_de_w=None):
+    # Corre o Spacer para todos os w, domínios e sistemas, com B e com B+1.
+    # Se um caso dá unknown, não o tenta para w maiores (poupa tempo).
     """Corre correr_spacer para todas as combinações de w, domínio e sistema, com B(w) e B(w)+1.
     Devolve a lista de linhas (dicionários) para a tabela.
 
@@ -998,6 +1030,8 @@ def _():
 
 @app.function
 def executar_concreto(n, w):
+    # Corre o programa a sério, com números concretos de w bits (o simulador).
+    # Diz se acabou bem (e a raiz) ou em erro (e o estado do overflow).
     """Executa o programa com aritmética de w bits.
 
     Devolve ("stop", r, iterações) ou ("error", (n, r, s, t), iterações).
@@ -1016,6 +1050,7 @@ def executar_concreto(n, w):
 
 @app.function
 def menor_input_com_erro(w):
+    # Força bruta: experimenta todos os n e devolve o primeiro que dá erro.
     """Menor n em [0, 2^w) para o qual executar_concreto termina em erro (força bruta),
     ou None se não houver."""
     for n in range(2 ** w):
@@ -1026,6 +1061,8 @@ def menor_input_com_erro(w):
 
 @app.function
 def transicao_ciclo(dominio, w, b):
+    # Junta as setas de uma volta inteira do ciclo (loop -> body -> soma -> loop)
+    # numa só fórmula, e também a volta que acaba em erro e a saída.
     """Transições do ciclo inteiro (de loop a loop), em z3, compondo as arestas de transicoes
     com estados intermédios, como a regra da composição da ficha 11.
 
@@ -1054,12 +1091,15 @@ def transicao_ciclo(dominio, w, b):
 
 @app.function
 def b_maximo(w):
+    # A fórmula do maior B seguro: B(w) = (2^(w/2) - 1)^2 (225 para w = 8).
     """Maior B (em função de w) para o qual o local `error` é inacessível."""
     return (2 ** (w // 2) - 1) ** 2
 
 
 @app.function
 def invariante(ops, x, b):
+    # O invariante do ciclo: t = 2r + 1, s = (r+1)^2 e r^2 <= n.
+    # Em BitVec limita também r, para os quadrados não darem a volta.
     """Invariante candidato do local `loop` sobre o estado x, para o limite b."""
     n, r, s, t = x["n"], x["r"], x["s"], x["t"]
     if z3.is_bv_sort(ops["tipo"]):
@@ -1077,6 +1117,8 @@ def invariante(ops, x, b):
 
 @app.function
 def provar_seguro(w, b, dominio="bv"):
+    # Prova que o programa é seguro para um w concreto: o invariante vale no início,
+    # mantém-se em cada volta e impede o overflow.
     """Verifica, com `valido`, que o invariante satisfaz initiation, induction e safety
     para w e b concretos, e que r + 1 e t + 2 não transbordam.
     Devolve um dicionário condição -> True/False/None."""
@@ -1100,6 +1142,7 @@ def provar_seguro(w, b, dominio="bv"):
 
 @app.function
 def provar_seguro_para_todo_w():
+    # A mesma prova, mas para qualquer w: usa 2^w = m*m com m simbólico.
     """Argumento para todo o w (em Int, com 2^w simbólico): como w é par, 2^w = m * m com
     m = 2^(w/2), e B = (m - 1)^2. Prova para todo o m >= 1 (mais forte do que o pedido).
     Devolve um dicionário condição -> True/False/None."""
@@ -1125,6 +1168,8 @@ def provar_seguro_para_todo_w():
 
 @app.function
 def provar_inseguro(w, b, k_max=K_MAX):
+    # Mostra que com B+1 o programa falha: encontra o input e o caminho completo
+    # até ao erro, e confirma cada passo contra as transições.
     """Mostra que com o limite b há um estado alcançável que faz overflow.
     Devolve {"inseguro": True | None, "n": int | None, "traço": list | None};
     "inseguro" é None quando nada foi detetado até k_max (inconclusivo, não seguro).
@@ -1165,6 +1210,7 @@ def provar_inseguro(w, b, k_max=K_MAX):
 
 @app.function
 def verificar_assert(w, b, dominio="bv"):
+    # Prova o assert final: quando o ciclo acaba, r é mesmo a raiz de n.
     """(Opcional) Verifica que à saída do ciclo vale r^2 <= n < (r+1)^2.
     Devolve True/False/None."""
     ops = ops_dominio("z3", dominio, w)
@@ -1251,6 +1297,8 @@ def _():
 
 @app.function
 def funcao_ranking(ops, x):
+    # A função de ranking V: um valor que desce em cada volta e não pode descer
+    # para sempre (Int: n - s; BitVec: 2^w - 1 - s).
     """Expressão da função de ranking V sobre o estado x.
     s cresce estritamente em cada iteração (t >= 1) e n nunca muda.
     - Int: V = n - s; numa iteração entra-se com s <= n, por isso V >= 0.
@@ -1263,6 +1311,8 @@ def funcao_ranking(ops, x):
 
 @app.function
 def chc_ranking(dominio, w, b, ranking=funcao_ranking):
+    # CHCs da terminação: o Spacer procura um invariante com o qual V desce
+    # em todas as voltas do ciclo.
     """CHCs (z3) com um invariante desconhecido no local `loop` e a condição de ranking.
     Devolve (lista de CHCs, invariante aplicado às variáveis de estado)."""
     ops = ops_dominio("z3", dominio, w)
@@ -1287,6 +1337,7 @@ def chc_ranking(dominio, w, b, ranking=funcao_ranking):
 
 @app.function
 def termina_lookahead(w, k, b, erro_termina=False):
+    # Verifica se todos os inputs acabam em no máximo k voltas do ciclo.
     """Verifica (pySMT) se todos os n em [0, b) chegam a `stop` em k desdobramentos;
     com `erro_termina`, chegar a `error` também conta.
 
@@ -1306,6 +1357,7 @@ def termina_lookahead(w, k, b, erro_termina=False):
 
 @app.function
 def lookahead_minimo(w, b, k_max=K_MAX):
+    # Procura o menor k com que todos os inputs acabam (o look-ahead mínimo).
     """Menor k <= k_max para o qual termina_lookahead é válido, ou None."""
     ops = ops_dominio("pysmt", "bv", w)
     x = declarar_estado("pysmt", "bv", w)
@@ -1385,6 +1437,8 @@ def _():
 
 @app.function
 def resumir_resultados(deteccao_wp, linhas_spacer, linhas_b, linhas_terminacao):
+    # Junta os resultados das secções 4, 7, 8 e 9 numa só tabela e marca
+    # cada um com ✓ (como esperado), ✗ (contrário) ou — (sem resposta).
     """Junta os resultados das secções 4, 7, 8 e 9 numa única lista de linhas com as colunas
     secção, experiência, parâmetros, resultado, confere e tempo. Ignora as partes que forem None.
 
@@ -1623,4 +1677,3 @@ def _():
 
 if __name__ == "__main__":
     app.run()
-    
