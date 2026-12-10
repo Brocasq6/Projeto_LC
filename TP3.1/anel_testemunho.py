@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.16.5"
 app = marimo.App()
 
 
@@ -10,13 +10,13 @@ def _():
     import itertools
     import time
     import z3
-
     return itertools, mo, time, z3
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     # TP3 — Exercício 1: exclusão mútua num anel com testemunho
 
     $N$ processos dispostos em anel partilham um único testemunho: só quem o tem entra na secção crítica e, ao sair, passa-o ao vizinho. Modelamos o protocolo como um SFOTS proposicional em Z3 e usamo-lo para comparar as técnicas de verificação de segurança do Capítulo 4.
@@ -35,13 +35,15 @@ def _(mo):
     **Código do professor.** Do `pdr_lia.py` usamos `mbp`, `literais`, `conj`, `CFA`, `PDR` e `concretiza` sem mudanças; `spacer_stats` é o `spacer` do mesmo ficheiro, que passa a devolver também as estatísticas do z3. Do `chclauses.py`, o `solve_horn`, o `free_arith_vars` e o `interpolate` têm as mudanças listadas na alínea 3.
 
     Ao abrir, o notebook demora uns 25 s (cerca de metade são os testes da secção **Validação**). A comparação da alínea 5 só corre quando se carrega no botão.
-    """)
+    """
+    )
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     ## Alínea 1 — o SFOTS do anel
 
     **Estado.** O processo $i$ tem três booleanos: $w_i$ (à espera), $c_i$ (na secção crítica) e $t_i$ (tem o testemunho). `nomes(N)` dá a ordem das variáveis, `['w0', 'c0', 't0', 'w1', ...]`, e um estado é um dicionário nome → `z3.Bool`, como no `declare` do TP2.
@@ -61,7 +63,8 @@ def _(mo):
     **Transição.** `trans(s, p)` é um `Or` com um ramo por processo e por regra. Cada ramo junta a guarda, o efeito e `iguais_exceto(s, p, mudam)`, que mantém o valor de tudo o que a regra não menciona, como diz o enunciado. Por isso o **sair** não mexe em $w_i$ e o **entrar** não mexe em $t_i$: quem está na secção crítica continua com o testemunho. O ramo **regenerar** só entra com `regenera=True`.
 
     **$N \ge 2$.** Com $N = 1$ o sucessor de $0$ seria o próprio $0$, e o sair e o passar pediriam $t_0' = \mathtt{False}$ e $t_0' = \mathtt{True}$ ao mesmo tempo.
-    """)
+    """
+    )
     return
 
 
@@ -171,7 +174,6 @@ def _(z3):
         S['T'] = trans(X, Xp)
         S['E'] = error(X)
         return S
-
     return (anel,)
 
 
@@ -243,15 +245,12 @@ def _(z3):
             if regenera and estado[pos[w]] and not estado[pos[t]]:
                 res.append(('regenerar', i, muda({t: True})))
         return res
-
     return descreve, ler_traco, para_tuplo, sucessores_py
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
-    **Referência independente (BFS).** `alcancaveis(N, regenera)` faz uma pesquisa em largura a partir do estado inicial usando só as regras escritas em Python (`sucessores_py`), sem z3. Dá os estados alcançáveis e a distância de cada um ao início, e é a referência contra a qual a secção **Validação** compara todos os algoritmos. A tabela mostra que a variante segura nunca chega ao erro e que a variante com regeneração chega.
-    """)
+    mo.md(r"""**Referência independente (BFS).** `alcancaveis(N, regenera)` faz uma pesquisa em largura a partir do estado inicial usando só as regras escritas em Python (`sucessores_py`), sem z3. Dá os estados alcançáveis e a distância de cada um ao início, e é a referência contra a qual a secção **Validação** compara todos os algoritmos. A tabela mostra que a variante segura nunca chega ao erro e que a variante com regeneração chega.""")
     return
 
 
@@ -300,7 +299,6 @@ def _(sucessores_py):
                 'profundidade máxima': max(dist.values()),
                 'erro alcançável': ate_erro is not None,
                 'transições até ao erro': ate_erro}
-
     return alcancaveis, e_erro, estado_inicial, resumo_bfs
 
 
@@ -316,15 +314,14 @@ def _(mo, resumo_bfs):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
-    Na alínea 1 foi usado o Claude (LLM). Conversa: https://claude.ai/share/a81dcbe7-9fac-44a1-abda-aa86e3b5b311
-    """)
+    mo.md(r"""Na alínea 1 foi usado o Claude (LLM). Conversa: https://claude.ai/share/a81dcbe7-9fac-44a1-abda-aa86e3b5b311""")
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     ## Alínea 2 — a $k$-indução do TP2 falha para $k$ pequeno
 
     A propriedade é $P = \neg\mathsf{E}$. `k_inducao(S, k)` é o `kinduction_always` do TP2, com a mesma lógica, mas devolve um dicionário em vez de imprimir:
@@ -334,7 +331,8 @@ def _(mo):
     - se os dois forem `unsat`, a propriedade está **PROVADA**.
 
     Com `simples=True`, o passo exige também que os $k+1$ estados sejam todos diferentes (caminho simples, com o `diferentes` do TP2 alargado a todas as variáveis). O dicionário devolvido tem `'base'` e `'passo'` (`'ok'` ou `'falha'`), a `'conclusao'` e o `'contraexemplo'`: os estados do teste que falhou, com uma coluna `P` que diz se cada estado é seguro.
-    """)
+    """
+    )
     return
 
 
@@ -359,7 +357,7 @@ def _(ler_traco, time, z3):
     def k_inducao(S, k, prop=None, simples=False):
         if k < 1:
             raise ValueError('o valor de k tem de ser superior ou igual a 1')
- 
+
         if prop is None:
             def prop(s):                  # P = ¬E, só com o estado como argumento
                 return seguro(S, s)
@@ -428,15 +426,12 @@ def _(ler_traco, time, z3):
             if r['conclusao'] != 'INCONCLUSIVA':
                 break
         return linhas
-
     return k_inducao, procura_k, seguro
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
-    **Resultado.**
-    """)
+    mo.md(r"""**Resultado.**""")
     return
 
 
@@ -549,20 +544,21 @@ def _(z3):
         if z3.is_false(m.eval(critica_com_testemunho(S, s0), model_completion=True)):
             falhas.append('processo na secção crítica sem testemunho')
         return falhas
-
     return explica, inv_ref
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     **Porque é que o contraexemplo não é alcançável.** O argumento informal do enunciado ("há um só testemunho") apoia-se em dois factos que não estão escritos em nenhuma regra:
 
     1. há no máximo um testemunho: $\bigwedge_{i<j} \neg(t_i \land t_j)$;
     2. quem está na secção crítica tem o testemunho: $\bigwedge_i (c_i \to t_i)$, porque o **entrar** exige $t_i$ e não o tira.
 
     A sua conjunção, `inv_ref`, vale em todos os estados alcançáveis (tabela abaixo) e é incompatível com $\mathsf{E}$: se $c_i$ e $c_j$, então $t_i$ e $t_j$. O passo da $k$-indução não sabe nada disto: só sabe que os $k$ primeiros estados satisfazem $\neg\mathsf{E}$. O primeiro estado do contraexemplo viola um destes factos, por isso não é alcançável, e a partir dele chega-se ao erro.
-    """)
+    """
+    )
     return
 
 
@@ -613,23 +609,25 @@ def _(z3):
         for k in range(len(S['nomes'])):
             pares.append((S['X'][S['nomes'][k]], z3.BoolVal(estado[k])))
         return pares
-
     return (nomes_para_valores,)
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     **Porque é que aumentar $k$ não chega.** Sem caminhos simples e com $N \ge 3$, o passo falha para todo o $k$: com dois testemunhos há um ciclo de estados seguros (com os testemunhos em P0 e P1 e todos inativos, P1 passa a P2, P0 passa a P1 e P2 passa a P0, e volta-se ao início), e o passo pode dar as voltas que quiser ao ciclo antes de P0 e P1 pedirem e entrarem. Com $N = 2$ o ciclo não existe, porque o primeiro passar junta os dois testemunhos num só. Com caminhos simples, a $k$-indução acaba por provar, porque o espaço de estados é finito; mas só quando $k$ passa o comprimento do maior caminho simples de estados seguros (inalcançáveis) que acaba no erro, e esse comprimento cresce depressa com $N$.
 
     Na alínea 2 foi usado o Claude (LLM). Conversa: https://claude.ai/share/36503bd4-e356-4328-94d9-ac33ee882491
-    """)
+    """
+    )
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     ## Alínea 3 — PDR com o `pdr_lia.py`
 
     O `PDR` do `pdr_lia.py` resolve CHC's lineares sobre um CFA com variáveis inteiras. As três células seguintes são cópias desse ficheiro, sem mudanças. Só é preciso traduzir o SFOTS para esse formato.
@@ -647,7 +645,8 @@ def _(mo):
     **Porquê o domínio.** Como $\neg b$ passa a $b \neq 1$, sem o domínio um inteiro como $b = 2$ também contaria como "falso", e o PDR teria de lidar com estados que não existem no SFOTS. Por isso o domínio está em $\mathsf{X}'$ em todos os ramos, como pedem as notas. Pô-lo também em $\mathsf{X}$ nos ramos que saem de `do` não muda os estados alcançáveis, e faz com que os modelos que o PDR obtém deem valores 0/1 a $\mathsf{X}$: com `usar_mbp=False`, cada predecessor é um estado concreto do SFOTS e, como só há $2^{3N}$ estados, o PDR termina.
 
     **De volta a `Bool`.** `para_bool` troca cada `Int(v)` por `If(v, 1, 0)` e simplifica: $P_{\mathsf{do}}$ passa a uma fórmula sobre `S['X']`, pronta para o `e_invariante`. Nas tabelas, "frames" é o `pdr.N` do professor; o nosso $N$ é o número de processos.
-    """)
+    """
+    )
     return
 
 
@@ -675,7 +674,6 @@ def _(z3):
 
     def conj(cubo):
         return z3.And(cubo) if len(cubo) > 1 else (cubo[0] if cubo else z3.BoolVal(True))
-
     return conj, literais, mbp
 
 
@@ -700,7 +698,6 @@ def _(z3):
 
         def entradas(self, l):              # ramos que chegam a l
             return [(a, t) for (a, b), t in self.ramos.items() if b == l]
-
     return (CFA,)
 
 
@@ -821,7 +818,6 @@ def _(conj, literais, mbp, z3):
             except Limite:
                 self.nota("limite de passos", "", f"{self.max_passos} obrigações tratadas")
             return "unknown", None
-
     return (PDR,)
 
 
@@ -875,7 +871,6 @@ def _(CFA, z3):
         for v in S['nomes']:
             pares.append((z3.Int(v), z3.If(S['X'][v], 1, 0)))
         return z3.simplify(z3.substitute(f, pares), push_ite_arith=True)
-
     return cfa_anel, para_bool
 
 
@@ -939,7 +934,6 @@ def _(z3):
                 t = '(' + t + ')'
             textos.append(t)
         return sep.join(textos)
-
     return bonito, lista_lemas, partes, tamanho
 
 
@@ -976,15 +970,14 @@ def _(bonito, lista_lemas, mo, pdr_inv):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
-    **Leitura do invariante.** Cada lema exclui um cubo de estados. Com $N = 2$ aparecem as duas metades do argumento informal, $\neg(t_0 \land t_1)$ (no máximo um testemunho) e $c_1 \to t_1$, e lemas que excluem o erro ($\neg(c_0 \land c_1)$) ou estados a partir dos quais se chega a ele ($\neg(c_0 \land t_1)$: P1 entraria). O PDR não precisa de $c_0 \to t_0$ inteiro: chega-lhe excluir os estados com $c_0$ a partir dos quais o erro é alcançável. A verificação no SFOTS `Bool` faz-se com o `e_invariante`, mais abaixo.
-    """)
+    mo.md(r"""**Leitura do invariante.** Cada lema exclui um cubo de estados. Com $N = 2$ aparecem as duas metades do argumento informal, $\neg(t_0 \land t_1)$ (no máximo um testemunho) e $c_1 \to t_1$, e lemas que excluem o erro ($\neg(c_0 \land c_1)$) ou estados a partir dos quais se chega a ele ($\neg(c_0 \land t_1)$: P1 entraria). O PDR não precisa de $c_0 \to t_0$ inteiro: chega-lhe excluir os estados com $c_0$ a partir dos quais o erro é alcançável. A verificação no SFOTS `Bool` faz-se com o `e_invariante`, mais abaixo.""")
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     ## Alínea 3 — interpolantes e invariantes (ficha 9), com interpolantes via CHC's
 
     **Algoritmo** (1.ª parte do Capítulo 4). Seja $\mathsf{R}_n \equiv \mathsf{I} \land \mathsf{T}^n$ (estados $X_0, \dots, X_n$ a partir de $\mathsf{I}$) e $\mathsf{U}_m \equiv \mathsf{E} \land \mathsf{B}^m$ (estados $Y_0, \dots, Y_m$ para trás a partir de $\mathsf{E}$, com $\mathsf{B}$ a transição inversa). Para cada par $(n, m)$:
@@ -1010,7 +1003,8 @@ def _(mo):
     O modelo avalia-se com `ans.eval(Itp(*shared))`, **sem** `model_completion`: com essa opção, o z3 dava valores às próprias variáveis partilhadas e o interpolante ficava reduzido a `True` ou `False`. Se um interpolante vier com quantificadores, o `interpolant` elimina-os com `z3.Tactic('qe')` (o domínio é finito) e conta-os.
 
     **Da ficha 9.** O código foi passado de pySMT para z3, com os mesmos nomes, e corrigido onde estava errado: o `forward` e o `backward` usam etiquetas diferentes (`'r'` e `'s'`) para as variáveis não colidirem, o `find_maj` falha quando a imagem toca em $\mathsf{U}_m$ e testa a inclusão do novo interpolante em $S$ (depois de o passar ao estado corrente), e o `imc` interpola o par $(\mathsf{R}_n \land X_n = Y_m,\ \mathsf{U}_m)$.
-    """)
+    """
+    )
     return
 
 
@@ -1048,7 +1042,6 @@ def _(z3):
         if res == z3.sat:
             answer = s.model()
         return res, answer
-
     return (solve_horn,)
 
 
@@ -1072,7 +1065,6 @@ def _(z3):
                 fv(seen,vars,ch)
         fv(seen,vars,fml)
         return vars
-
     return (free_arith_vars,)
 
 
@@ -1101,7 +1093,6 @@ def _(free_arith_vars, solve_horn, z3):
         if res == z3.unknown:
             raise RuntimeError("interpolate: Spacer devolveu unknown")
         return None   # A ∧ B satisfazível: não há interpolante
-
     return (interpolate,)
 
 
@@ -1179,7 +1170,6 @@ def _(free_arith_vars, interpolate, z3):
             cont['com quantificadores'] = cont['com quantificadores'] + 1
             C = z3.simplify(z3.Tactic('qe')(C).as_expr())
         return C
-
     return (
         genState,
         interpolant,
@@ -1266,7 +1256,6 @@ def _(genState, interpolant, is_sat, is_unsat, is_valid, rename, z3):
             if len(traco) == 0 or traco[-1] != e:     # com espera pode haver estados repetidos: tiram-se
                 traco.append(e)
         return traco
-
     return backward, contraex, find_maj, forward, is_invariant
 
 
@@ -1334,7 +1323,6 @@ def _(
             else:
                 m = m + 1
         return 'unknown', (n, m), None, cont
-
     return (itp_mc,)
 
 
@@ -1380,15 +1368,14 @@ def _(bonito, itp_res, lista_lemas, mo, z3):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
-    **Leitura.** Nenhum interpolante veio com quantificadores (coluna `com quantificadores`), por isso o `qe` não chegou a ser preciso. O $S$ final é uma disjunção: o primeiro interpolante $C$ mais os que o `find_maj` lhe juntou. Cada disjunto é uma conjunção de cláusulas curtas como $\neg t_0 \lor \neg t_1$ ou $\neg c_0 \lor \neg t_1$, os mesmos factos que aparecem nos lemas do PDR; mas $S$ repete-os em cada disjunto e por isso cresce depressa com $N$ (alínea 5). O par $(n, m)$ e o tamanho de $S$ podem mudar de corrida para corrida, porque dependem dos interpolantes que o Spacer escolhe.
-    """)
+    mo.md(r"""**Leitura.** Nenhum interpolante veio com quantificadores (coluna `com quantificadores`), por isso o `qe` não chegou a ser preciso. O $S$ final é uma disjunção: o primeiro interpolante $C$ mais os que o `find_maj` lhe juntou. Cada disjunto é uma conjunção de cláusulas curtas como $\neg t_0 \lor \neg t_1$ ou $\neg c_0 \lor \neg t_1$, os mesmos factos que aparecem nos lemas do PDR; mas $S$ repete-os em cada disjunto e por isso cresce depressa com $N$ (alínea 5). O par $(n, m)$ e o tamanho de $S$ podem mudar de corrida para corrida, porque dependem dos interpolantes que o Spacer escolhe.""")
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     ## Alínea 3 — verificação independente dos invariantes
 
     `e_invariante(S, inv)` não usa nenhum dos algoritmos: faz três perguntas ao z3 e `inv` passa se as três derem `unsat`.
@@ -1400,7 +1387,8 @@ def _(mo):
     | `exclui E` | $\mathsf{inv} \land \mathsf{E}$ | `inv` não tem estados de erro |
 
     Os dois primeiros são os do `induction_always` da ficha 8 e o terceiro é o `mais_forte(inv, seguro)` do TP2. `linha(S, f)` faz o $f'$ (troca `S['X']` por `S['Xp']`). Todos os invariantes já vêm como fórmulas sobre `S['X']`: os do PDR passaram pelo `para_bool` e os do `itp_mc` pelo `rename`.
-    """)
+    """
+    )
     return
 
 
@@ -1426,7 +1414,6 @@ def _(is_unsat, z3):
     def todos(testes):
         # True se todos os testes do dicionário passaram
         return all(testes.values())
-
     return e_invariante, todos
 
 
@@ -1462,23 +1449,27 @@ def _(anel, e_invariante, inv_ref, itp_res, mo, pdr_inv, seguro, todos, z3):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     **Leitura.** Os invariantes do PDR e do `itp_mc` com espera passam os três testes: são invariantes indutivos que separam $\mathsf{I}$ de $\mathsf{E}$. O do `itp_mc` sem espera passa os dois primeiros e falha `exclui E` (aconteceu em todas as nossas corridas): tem estados de erro, inalcançáveis. O sistema é seguro na mesma, e o algoritmo só concluiu "safe" porque já tinha testado que não há caminhos curtos até ao erro, mas esse $S$ sozinho não é uma prova. É por isso que se usa a espera.
 
     Na alínea 3 foi usado o Claude (LLM). Conversa: https://claude.ai/share/6548d520-057e-49f3-b5fb-eaede3269e63
-    """)
+    """
+    )
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     ## Alínea 4 — variante com regeneração do testemunho
 
     `anel(N, regenera=True)` junta a regra **regenerar**: um processo à espera e sem testemunho cria um ($w_i \land \neg t_i \to t_i' = \mathtt{True}$). A ideia é recuperar um testemunho perdido, mas o processo não tem forma de saber se ele se perdeu: se outro processo o tiver, passam a existir dois, e os dois donos podem entrar na secção crítica ao mesmo tempo. A tabela da alínea 1 mostra que o erro passa a ser alcançável, a 5 transições do início.
 
     **BMC.** `bmc(S, K)` segue o `bmc_always` da ficha 7: para $k = 0, 1, \dots, K$ cria as cópias $X_0, \dots, X_k$ e testa $\mathsf{I}(X_0) \land \mathsf{T}(X_0, X_1) \land \dots \land \mathsf{T}(X_{k-1}, X_k) \land \mathsf{E}(X_k)$ num solver novo. Devolve o traço do primeiro $k$ que dá `sat`, que é o mais curto, ou `None`. `descreve` (alínea 1) diz a regra e o processo de cada passo. `e_traco(S, traco)` verifica se um traço é mesmo do SFOTS: junta às restrições do `bmc` os valores do traço (começa em $\mathsf{I}$, cada passo satisfaz $\mathsf{T}$, acaba em $\mathsf{E}$) e pede ao solver que confirme que são satisfazíveis.
-    """)
+    """
+    )
     return
 
 
@@ -1500,7 +1491,6 @@ def _(ler_traco, z3):
             if s.check() == z3.sat:                # o 1.º k com sat dá o traço mais curto
                 return ler_traco(s.model(), X)
         return None
-
     return (bmc,)
 
 
@@ -1525,7 +1515,6 @@ def _(z3):
                 constraints.append(X[i][v] == traco[i][v])
         s.add(z3.And(constraints))
         return s.check() == z3.sat
-
     return (e_traco,)
 
 
@@ -1548,9 +1537,7 @@ def _(anel, bmc, descreve, mo):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
-    **Os algoritmos da alínea 3 também detetam a insegurança.** O PDR devolve `unsat` e um caminho de locais (`system → do → ... → error`), que o `concretiza` do professor preenche com valores 0/1; `traco_do_pdr` passa-os a `True`/`False`, sem o primeiro estado (o de `system`, anterior ao início) e sem o último (o de `error`, que repete o anterior). O `itp_mc` devolve `unsafe`, o par $(n, m)$ em que parou e o traço do `contraex`.
-    """)
+    mo.md(r"""**Os algoritmos da alínea 3 também detetam a insegurança.** O PDR devolve `unsat` e um caminho de locais (`system → do → ... → error`), que o `concretiza` do professor preenche com valores 0/1; `traco_do_pdr` passa-os a `True`/`False`, sem o primeiro estado (o de `system`, anterior ao início) e sem o último (o de `error`, que repete o anterior). O `itp_mc` devolve `unsafe`, o par $(n, m)$ em que parou e o traço do `contraex`.""")
     return
 
 
@@ -1569,7 +1556,6 @@ def _(z3):
         return [{"local": caminho[i],
                  **{n: m.eval(v, model_completion=True).as_long() for n, v in zip(S.nomes, E[i])}}
                 for i in range(len(caminho))]
-
     return (concretiza,)
 
 
@@ -1586,7 +1572,6 @@ def _(concretiza):
                 e[v] = (est[k][v] == 1)
             traco.append(e)
         return traco
-
     return (traco_do_pdr,)
 
 
@@ -1609,7 +1594,8 @@ def _(PDR, anel, cfa_anel, itp_mc, mo, traco_do_pdr):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     ## Alínea 5 — comparação para $N$ crescente
 
     Para cada $N$ e cada variante correm os três algoritmos, com as configurações das alíneas anteriores:
@@ -1621,7 +1607,8 @@ def _(mo):
     **Dimensão do invariante**, medida já em `Bool` e da mesma forma nos três: `partes` é o número de lemas ou cláusulas (os filhos do `And` de topo) ou, no `itp_mc`, de disjuntos (os filhos do `Or` de topo); `nós` é o número de nós da fórmula. As duas últimas colunas dizem como se verificou cada resultado (`e_invariante` ou `e_traco`) e se passou; o Spacer não devolve traço, por isso as suas linhas inseguras não têm verificação.
 
     **Tempos.** Medidos com `time.perf_counter()`, com o anel já construído; incluem construir o CFA ou as CHC's. Quando um método passa de 60 s num $N$, deixa de correr nos $N$ seguintes dessa variante.
-    """)
+    """
+    )
     return
 
 
@@ -1652,7 +1639,6 @@ def _(z3):
         if chave in st.keys():
             return st.get_key_value(chave)
         return 0
-
     return estatistica, spacer_stats
 
 
@@ -1774,7 +1760,6 @@ def _(
         else:
             dados['resultado'] = 'sem resposta'
         return dados
-
     return corre_itp, corre_pdr, corre_spacer, linha_vazia
 
 
@@ -1871,7 +1856,8 @@ def _(mo, tabela_comparacao):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     **Conclusões** (corrida de referência com $N$ até 6; os tempos dependem da máquina).
 
     - **Resultado.** Os três algoritmos concordam em todos os casos, e todos os invariantes e traços passam na verificação: a variante segura é segura e a variante com regeneração é insegura, para todos os $N$.
@@ -1881,13 +1867,15 @@ def _(mo):
     - **Limite.** Por omissão a tabela vai até $N = 4$, onde todos respondem em menos de 40 s. A partir de $N = 5$, o PDR na variante com regeneração passa do minuto e, pela regra dos 60 s, deixa de correr. O `itp_mc` e o Spacer continuam abaixo dos 6 s até $N = 6$.
 
     Nas alíneas 4 e 5 foi usado o Claude (LLM). Conversa: https://claude.ai/share/6548d520-057e-49f3-b5fb-eaede3269e63
-    """)
+    """
+    )
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     ## Validação
 
     Testes automáticos pedidos no enunciado, mais um teste ao próprio SFOTS. A referência independente é a BFS `alcancaveis` (alínea 1), que só usa as regras escritas em Python (`sucessores_py`), sem z3. Cada tabela tem uma linha por teste, com o esperado, o obtido e `ok`; por cima vem um resumo verde se tudo passou e vermelho se não.
@@ -1899,7 +1887,8 @@ def _(mo):
     | BMC | o traço do `bmc` passa no `e_traco`, cada passo é uma regra do `sucessores_py` e tem o comprimento mínimo dado pela BFS; na variante segura, `bmc` com $K$ = profundidade máxima da BFS dá `None`, o que aí já é uma prova |
     | $k$-indução | variante segura com $N = 2$ dá PROVADA; com regeneração, o caso base dá FALSA com $k$ = distância + 1 e não antes |
     | alínea 5 | só depois do botão: em cada $(N, \text{variante})$ os três concordam entre si e com a BFS ($N \le 6$), e nenhuma verificação falhou |
-    """)
+    """
+    )
     return
 
 
@@ -1923,7 +1912,6 @@ def _(mo):
         else:
             topo = mo.callout(mo.md('**Os ' + str(len(linhas)) + ' testes passaram.**'), kind='success')
         return mo.vstack([topo, mo.ui.table(linhas, selection=None, page_size=40)])
-
     return (mostra_testes,)
 
 
@@ -2072,19 +2060,19 @@ def _(mo, mostra_testes, resumo_bfs, tabela_comparacao):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md(
+        r"""
     Para a realização dos testes usamos a LLM CLAUDE
 
     link para a conversa : https://claude.ai/share/efd916c1-44e9-4b53-86cc-597fd9043a90
-    """)
+    """
+    )
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
-    conversas do claude André Marques : https://claude.ai/share/6548d520-057e-49f3-b5fb-eaede3269e63
-    """)
+    mo.md(r"""conversas do claude André Marques : https://claude.ai/share/6548d520-057e-49f3-b5fb-eaede3269e63""")
     return
 
 
